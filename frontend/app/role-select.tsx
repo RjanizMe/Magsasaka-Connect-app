@@ -5,7 +5,6 @@ import { router } from "expo-router";
 export default function RoleSelectScreen() {
   return (
     <View className="flex-1 bg-green-800">
-      {/* Header */}
       <View className="items-center pt-20 pb-8 px-6">
         <Text
           className="text-amber-400 text-xs font-bold tracking-widest uppercase mb-2"

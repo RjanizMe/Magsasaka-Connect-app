@@ -1,13 +1,9 @@
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-} from "react-native";
+import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import ScreenHeader from "../../src/components/ScreenHeader";
+import FormInput from "../../src/components/FormInput";
+import PrimaryButton from "../../src/components/PrimaryButton";
 
 export default function SetupStep2() {
   const params = useLocalSearchParams();
@@ -31,16 +27,8 @@ export default function SetupStep2() {
 
   return (
     <View className="flex-1 bg-white">
-      <View className="flex-row items-center px-5 pt-14 pb-3 border-b border-gray-100">
-        <TouchableOpacity onPress={() => router.back()} className="mr-3">
-          <Ionicons name="chevron-back-sharp" size={24} color="green" />
-        </TouchableOpacity>
-        <Text className="text-xl font-bold text-green-700">
-          Set up your farm
-        </Text>
-      </View>
+      <ScreenHeader title="Set up your farm" backLabel="Back" />
 
-      {/* Progress bar */}
       <View className="h-1 bg-green-100">
         <View
           className="h-1 bg-green-700 rounded-r-full"
@@ -58,38 +46,33 @@ export default function SetupStep2() {
         >
           Where is your farm?
         </Text>
-        <Text className="text-sm text-gray-500 mb-6 leading-5">
+        <Text className="text-base text-gray-500 mb-6 leading-6">
           Buyers use this to find farms near them and plan pickups.
         </Text>
 
-        {/* Location input */}
-        <View className="mb-5">
-          <Text className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
-            Province / City
-          </Text>
-          <TextInput
-            className="border border-gray-300 rounded-xl px-4 text-base text-gray-900 bg-white"
-            style={{ height: 52 }}
-            placeholder="e.g. Daet, Camarines Norte"
-            placeholderTextColor="#9CA3AF"
-            value={location}
-            onChangeText={setLocation}
-          />
-          {errors.location && (
-            <Text className="text-red-500 text-xs mt-1 font-semibold">
-              {errors.location}
-            </Text>
-          )}
-        </View>
+        <FormInput
+          label="Province / City"
+          value={location}
+          onChangeText={setLocation}
+          placeholder="e.g. San Rafael, Bulacan"
+          error={errors.location}
+        />
 
         {/* Map placeholder */}
-        <View className="mb-8">
-          <Text className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+        <View className="mb-5">
+          <Text className="text-sm font-bold uppercase tracking-wider text-gray-700 mb-2">
             Farm location pin
           </Text>
           <TouchableOpacity
-            className="w-full h-28 bg-blue-50 rounded-xl border border-gray-200 items-center justify-center"
-            onPress={() => {}}
+            style={{
+              height: 112,
+              backgroundColor: "#EFF6FF",
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: "#DBEAFE",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
             activeOpacity={0.7}
           >
             <Text className="text-3xl mb-1">📍</Text>
@@ -100,22 +83,30 @@ export default function SetupStep2() {
               Google Maps API · Shown on all your listings
             </Text>
           </TouchableOpacity>
-          <Text className="text-xs text-gray-400 mt-2">
+          <Text className="text-sm text-gray-400 mt-2">
             This pin will appear on every listing you publish
           </Text>
         </View>
 
-        {/* Farm photo placeholder */}
+        {/* Farm photo */}
         <View className="mb-8">
-          <Text className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+          <Text className="text-sm font-bold uppercase tracking-wider text-gray-700 mb-2">
             Farm photo{" "}
-            <Text className="text-gray-400 font-normal normal-case">
+            <Text className="text-gray-400 font-normal normal-case text-sm">
               (optional)
             </Text>
           </Text>
           <TouchableOpacity
-            className="w-full h-24 border-2 border-dashed border-gray-300 rounded-xl items-center justify-center bg-gray-50"
-            onPress={() => {}}
+            style={{
+              height: 96,
+              borderWidth: 2,
+              borderStyle: "dashed",
+              borderColor: "#D1D5DB",
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#F9FAFB",
+            }}
             activeOpacity={0.7}
           >
             <Text className="text-2xl mb-1">🌾</Text>
@@ -126,14 +117,8 @@ export default function SetupStep2() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          className="bg-green-800 rounded-xl items-center justify-center mb-10"
-          style={{ height: 52 }}
-          onPress={handleNext}
-          activeOpacity={0.8}
-        >
-          <Text className="text-white font-bold text-base">Continue →</Text>
-        </TouchableOpacity>
+        <PrimaryButton label="Continue →" onPress={handleNext} />
+        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );

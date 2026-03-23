@@ -34,7 +34,7 @@
         "Delivery"
       ]
     },
-    "delivery_address": {
+    "deliveryAddress": {
       "type": "string"
     },
     "listing": {
