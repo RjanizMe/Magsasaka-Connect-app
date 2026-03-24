@@ -73,7 +73,11 @@ export default function FarmerTabLayout() {
         options={{
           tabBarIcon: ({ focused }) => (
             <View className="items-center justify-center pt-1">
-              <FontAwesome6 name="chart-line" size={24} color="gray" />
+              <FontAwesome6
+                name="chart-line"
+                size={24}
+                color={focused ? "#166534" : "#9CA3AF"}
+              />
               <Text
                 style={{
                   fontSize: 10,

@@ -13,8 +13,9 @@ export default function BuyerTabLayout() {
           height: 100,
           backgroundColor: "#FFFFFF",
           borderTopColor: "#E7E5E4",
+          borderTopWidth: 1,
+          paddingBottom: 8,
           paddingTop: 10,
-          paddingBottom: 10,
         },
       }}
     >
@@ -22,7 +23,14 @@ export default function BuyerTabLayout() {
         name="feed"
         options={{
           tabBarIcon: ({ focused }) => (
-            <View className="items-center justify-center pt-1">
+            <View
+              style={{
+                alignItems: "center",
+                justifyContent: "center",
+                paddingTop: 4,
+                minWidth: 60,
+              }}
+            >
               <Feather
                 name="shopping-bag"
                 size={26}
@@ -31,7 +39,7 @@ export default function BuyerTabLayout() {
               <Text
                 style={{
                   fontSize: 12,
-                  marginTop: 3,
+                  marginTop: 4,
                   color: focused ? "#166534" : "#9CA3AF",
                   fontWeight: focused ? "700" : "500",
                 }}
@@ -46,7 +54,14 @@ export default function BuyerTabLayout() {
         name="my-orders"
         options={{
           tabBarIcon: ({ focused }) => (
-            <View className="items-center justify-center pt-1">
+            <View
+              style={{
+                alignItems: "center",
+                justifyContent: "center",
+                paddingTop: 4,
+                minWidth: 60,
+              }}
+            >
               <Feather
                 name="file-text"
                 size={26}
@@ -55,7 +70,7 @@ export default function BuyerTabLayout() {
               <Text
                 style={{
                   fontSize: 12,
-                  marginTop: 3,
+                  marginTop: 4,
                   color: focused ? "#166534" : "#9CA3AF",
                   fontWeight: focused ? "700" : "500",
                 }}

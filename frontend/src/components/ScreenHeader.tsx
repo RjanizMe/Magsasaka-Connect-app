@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 type Props = {
   title: string;
@@ -14,33 +16,58 @@ export default function ScreenHeader({
   onBack,
   right,
 }: Props) {
+  const insets = useSafeAreaInsets();
+
   return (
     <View
-      className="bg-white border-b border-gray-100"
-      style={{ paddingTop: 56, paddingBottom: 16, paddingHorizontal: 20 }}
+      style={{
+        backgroundColor: "#FFFFFF",
+        borderBottomWidth: 1,
+        borderBottomColor: "#F3F4F6",
+        paddingTop: insets.top + 8,
+        paddingBottom: 14,
+        paddingHorizontal: 20,
+      }}
     >
-      <View className="flex-row items-center justify-between">
+      <View
+        style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}
+      >
         {backLabel ? (
           <TouchableOpacity
             onPress={onBack ?? (() => router.back())}
-            style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              minHeight: 44,
+              minWidth: 44,
+              marginRight: 8,
+            }}
+            activeOpacity={0.7}
           >
-            <Text className="text-base font-semibold text-green-700">
-              ← {backLabel}
+            <Text style={{ fontSize: 16, color: "#166534", fontWeight: "600" }}>
+              <Ionicons name="chevron-back-sharp" size={24} color="green" />
+            </Text>
+            <Text style={{ fontSize: 16, color: "#166534", fontWeight: "600" }}>
+              {backLabel}
             </Text>
           </TouchableOpacity>
-        ) : (
-          <Text className="text-lg font-bold text-gray-900">{title}</Text>
-        )}
+        ) : null}
 
-        {backLabel && (
+        <View style={{ flex: 1 }}>
           <Text
-            className="text-base font-bold text-gray-900 absolute left-0 right-0 text-center"
-            style={{ pointerEvents: "none" } as any}
+            style={{
+              fontSize: backLabel ? 16 : 24,
+              fontWeight: "700",
+              color: "#111827",
+
+              textAlign: backLabel ? "center" : "left",
+            }}
+            numberOfLines={1}
           >
             {title}
           </Text>
-        )}
+        </View>
 
         <View style={{ minWidth: 44, alignItems: "flex-end" }}>
           {right ?? null}

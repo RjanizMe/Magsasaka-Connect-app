@@ -187,12 +187,7 @@ export default function FarmerListings() {
 
   return (
     <View className="flex-1 bg-gray-100">
-      <ScreenHeader
-        title="My Listings"
-        right={
-          <AvatarButton initials={INITIALS} onPress={() => setProfile(true)} />
-        }
-      />
+      <ScreenHeader title="My Listings" />
 
       <ScrollView
         className="flex-1 px-5 pt-5"
@@ -508,15 +503,6 @@ export default function FarmerListings() {
         destructive
         onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
-      />
-
-      {/* Profile modal */}
-      <FarmerProfileModal
-        visible={profileVisible}
-        onClose={() => setProfile(false)}
-        farmerName={FARMER_NAME}
-        farmName={FARM_NAME}
-        farmLoc={FARM_LOC}
       />
     </View>
   );

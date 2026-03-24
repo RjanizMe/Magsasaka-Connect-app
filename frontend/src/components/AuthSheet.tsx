@@ -5,9 +5,9 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
 } from "react-native";
 import { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FormInput from "./FormInput";
 import PrimaryButton from "./PrimaryButton";
 
@@ -26,6 +26,7 @@ export default function AuthSheet({
   onSuccess,
   initialMode = "register",
 }: Props) {
+  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -51,9 +52,9 @@ export default function AuthSheet({
       e.name = "Full name is required";
     }
     if (!phone.trim()) e.phone = "Mobile number is required";
-    if (!password.trim()) e.password = "Password is required";
-    if (password.length < 6)
+    if (!password.trim() || password.length < 6) {
       e.password = "Password must be at least 6 characters";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -62,12 +63,10 @@ export default function AuthSheet({
     if (!validate()) return;
     setLoading(true);
     try {
-      // --- Strapi API calls will go here ---
-      // simulate a successful auth
       await new Promise((r) => setTimeout(r, 800));
-      onSuccess({ name: name || phone, phone }, "mock-jwt-token-" + Date.now());
+      onSuccess({ name: name || phone, phone }, "mock-jwt-" + Date.now());
       reset();
-    } catch (err) {
+    } catch {
       setErrors({ general: "Something went wrong. Please try again." });
     } finally {
       setLoading(false);
@@ -77,31 +76,65 @@ export default function AuthSheet({
   return (
     <Modal visible={visible} transparent animationType="slide">
       <TouchableOpacity
-        className="flex-1 bg-black/50"
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }}
         activeOpacity={1}
         onPress={onClose}
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View className="bg-white rounded-t-3xl px-5 pb-10 pt-3">
-          <View className="w-12 h-1.5 bg-gray-300 rounded-full self-center mb-6" />
+        <View
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            paddingTop: 12,
+            paddingBottom: Math.max(insets.bottom, 24) + 8,
+          }}
+        >
+          {/* Handle */}
+          <View
+            style={{
+              width: 48,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: "#D1D5DB",
+              alignSelf: "center",
+              marginBottom: 20,
+            }}
+          />
 
           {/* Mode toggle */}
-          <View className="flex-row bg-gray-100 rounded-xl p-1 mb-6">
+          <View
+            style={{
+              flexDirection: "row",
+              paddingHorizontal: 20,
+              gap: 10,
+              marginBottom: 24,
+            }}
+          >
             {(["register", "login"] as Mode[]).map((m) => (
               <TouchableOpacity
                 key={m}
                 onPress={() => switchMode(m)}
-                className="flex-1 items-center justify-center rounded-lg py-2.5"
                 style={{
-                  backgroundColor: mode === m ? "#FFFFFF" : "transparent",
+                  flex: 1,
+                  height: 52,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: mode === m ? "#166534" : "#F3F4F6",
+                  borderWidth: mode === m ? 0 : 1,
+                  borderColor: "#E5E7EB",
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
               >
                 <Text
-                  className="text-base font-bold"
-                  style={{ color: mode === m ? "#166534" : "#9CA3AF" }}
+                  style={{
+                    fontSize: 15,
+                    fontWeight: "700",
+                    color: mode === m ? "#FFFFFF" : "#6B7280",
+                  }}
                 >
                   {m === "register" ? "New account" : "Log in"}
                 </Text>
@@ -109,89 +142,109 @@ export default function AuthSheet({
             ))}
           </View>
 
-          {/* Header */}
-          <Text
-            className="text-2xl font-bold text-gray-900 mb-1"
-            style={{ fontFamily: "serif" }}
-          >
-            {mode === "register" ? "Create your account" : "Welcome back"}
-          </Text>
-          <Text className="text-base text-gray-500 mb-6 leading-6">
-            {mode === "register"
-              ? "Your account lets you track orders and come back anytime."
-              : "Log in to see your order history and track deliveries."}
-          </Text>
-
-          {/* General error */}
-          {errors.general && (
-            <View
-              className="rounded-xl p-4 mb-4"
+          <View style={{ paddingHorizontal: 20 }}>
+            {/* Header */}
+            <Text
               style={{
-                backgroundColor: "#FEF2F2",
-                borderWidth: 1,
-                borderColor: "#FECACA",
+                fontFamily: "serif",
+                fontSize: 22,
+                fontWeight: "700",
+                color: "#111827",
+                marginBottom: 4,
               }}
             >
-              <Text className="text-sm font-semibold text-red-600">
-                {errors.general}
-              </Text>
+              {mode === "register" ? "Create your account" : "Welcome back"}
+            </Text>
+            <Text
+              style={{
+                fontSize: 15,
+                color: "#6B7280",
+                lineHeight: 22,
+                marginBottom: 20,
+              }}
+            >
+              {mode === "register"
+                ? "Track your orders and come back anytime."
+                : "Log in to see your orders and track deliveries."}
+            </Text>
+
+            {/* General error */}
+            {errors.general && (
+              <View
+                style={{
+                  backgroundColor: "#FEF2F2",
+                  borderRadius: 12,
+                  padding: 14,
+                  marginBottom: 16,
+                  borderWidth: 1,
+                  borderColor: "#FECACA",
+                }}
+              >
+                <Text
+                  style={{ fontSize: 14, fontWeight: "600", color: "#DC2626" }}
+                >
+                  {errors.general}
+                </Text>
+              </View>
+            )}
+
+            <View
+              style={{
+                opacity: mode === "register" ? 1 : 0,
+                pointerEvents: mode === "register" ? "auto" : "none",
+              }}
+            >
+              <View pointerEvents={mode === "register" ? "auto" : "none"}>
+                <FormInput
+                  label="Full name"
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="e.g. Maria Cruz"
+                  error={mode === "register" ? errors.name : undefined}
+                />
+              </View>
             </View>
-          )}
 
-          {mode === "register" && (
             <FormInput
-              label="Full name"
-              value={name}
-              onChangeText={setName}
-              placeholder="e.g. Maria Cruz"
-              error={errors.name}
+              label="Mobile number"
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="09XX XXX XXXX"
+              keyboardType="phone-pad"
+              error={errors.phone}
             />
-          )}
-          <FormInput
-            label="Mobile number"
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="09XX XXX XXXX"
-            keyboardType="phone-pad"
-            error={errors.phone}
-          />
-          <FormInput
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="At least 6 characters"
-            secureTextEntry
-            error={errors.password}
-          />
-
-          <PrimaryButton
-            label={
-              loading
-                ? "Please wait..."
-                : mode === "register"
-                  ? "Create account & place order"
-                  : "Log in"
-            }
-            variant="amber"
-            onPress={handleSubmit}
-            disabled={loading}
-          />
-
-          <View style={{ marginTop: 12 }}>
-            <PrimaryButton label="Cancel" variant="ghost" onPress={onClose} />
+            <FormInput
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="At least 6 characters"
+              secureTextEntry
+              error={errors.password}
+            />
           </View>
 
-          <Text className="text-sm text-gray-400 text-center mt-4 leading-5">
-            {mode === "register" ? "Already have an account? " : "New here? "}
-            <Text
-              className="text-green-700 font-bold"
-              onPress={() =>
-                switchMode(mode === "register" ? "login" : "register")
+          {/* Actions */}
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingTop: 8,
+              gap: 12,
+            }}
+          >
+            <PrimaryButton
+              label={
+                loading
+                  ? "Please wait..."
+                  : mode === "register"
+                    ? "Create account"
+                    : "Log in"
               }
-            >
-              {mode === "register" ? "Log in instead" : "Create one free"}
-            </Text>
-          </Text>
+              variant="amber"
+              onPress={handleSubmit}
+              disabled={loading}
+            />
+            <PrimaryButton label="Cancel" variant="ghost" onPress={onClose} />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>

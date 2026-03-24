@@ -1,76 +1,237 @@
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
+import { useState } from "react";
+import FarmerAuthSheet from "../src/components/FarmerAuthSheet";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 export default function RoleSelectScreen() {
+  const [farmerLoginVisible, setFarmerLoginVisible] = useState(false);
+
   return (
-    <View className="flex-1 bg-green-800">
-      <View className="items-center pt-20 pb-8 px-6">
+    <View style={{ flex: 1, backgroundColor: "#166534" }}>
+      {/* Header */}
+      <View
+        style={{
+          alignItems: "center",
+          paddingTop: 80,
+          paddingBottom: 32,
+          paddingHorizontal: 24,
+        }}
+      >
         <Text
-          className="text-amber-400 text-xs font-bold tracking-widest uppercase mb-2"
-          style={{ fontSize: 14 }}
+          style={{
+            color: "#FBBF24",
+            fontSize: 12,
+            fontWeight: "800",
+            letterSpacing: 2,
+            textTransform: "uppercase",
+            marginBottom: 8,
+          }}
         >
           Magsasaka Connect
         </Text>
         <Text
-          className="text-white font-bold text-3xl text-center"
-          style={{ fontFamily: "serif", fontSize: 28, letterSpacing: -0.5 }}
+          style={{
+            color: "#FFFFFF",
+            fontWeight: "700",
+            fontSize: 28,
+            textAlign: "center",
+            fontFamily: "serif",
+          }}
         >
           Who are you?
         </Text>
         <Text
-          className="text-white/60 text-sm text-center mt-2"
-          style={{ fontSize: 16 }}
+          style={{
+            color: "rgba(255,255,255,0.6)",
+            fontSize: 15,
+            textAlign: "center",
+            marginTop: 6,
+          }}
         >
           Choose your role to get started
         </Text>
       </View>
 
-      <View className="flex-1 bg-gray-50 rounded-t-3xl px-5 pt-8">
-        <Text className="text-xl font-bold text-gray-400 uppercase tracking-widest mb-4">
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#F9FAFB",
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          paddingHorizontal: 20,
+          paddingTop: 28,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 12,
+            fontWeight: "800",
+            color: "#9CA3AF",
+            textTransform: "uppercase",
+            letterSpacing: 2,
+            marginBottom: 16,
+          }}
+        >
           Sign in as
         </Text>
 
-        {/* Farmer Card */}
-        <TouchableOpacity
-          className="bg-white rounded-2xl p-5 mb-3 flex-row items-center border border-gray-100 shadow-sm "
-          onPress={() => router.push("./farmer-setup/step-1")}
-          activeOpacity={0.7}
+        <View
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: "#F3F4F6",
+            marginBottom: 12,
+            overflow: "hidden",
+          }}
         >
-          <View className="w-24 h-24 bg-green-800 rounded-xl items-center justify-center mr-4">
-            <Text className="text-3xl">👨‍🌾</Text>
-          </View>
-          <View className="flex-1">
-            <Text className="text-base font-bold text-gray-900">Farmer</Text>
-            <Text className="text-sm text-gray-500 mt-1 leading-5">
-              List products, manage orders and set your prices
-            </Text>
-          </View>
-          <MaterialIcons name="navigate-next" size={24} color="gray" />
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              padding: 20,
+              gap: 16,
+            }}
+            onPress={() => router.push("/farmer-setup/step-1")}
+            activeOpacity={0.7}
+          >
+            <View
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 14,
+                backgroundColor: "#166534",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontSize: 26 }}>👨‍🌾</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{ fontSize: 16, fontWeight: "700", color: "#111827" }}
+              >
+                Farmer
+              </Text>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: "#6B7280",
+                  marginTop: 2,
+                  lineHeight: 20,
+                }}
+              >
+                New here? Set up your farm account
+              </Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color="#D1D5DB" />
+          </TouchableOpacity>
 
-        {/* Buyer Card */}
+          {/* Divider */}
+          <View
+            style={{
+              height: 1,
+              backgroundColor: "#F3F4F6",
+              marginHorizontal: 20,
+            }}
+          />
+
+          <TouchableOpacity
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 20,
+              paddingVertical: 14,
+              gap: 16,
+            }}
+            onPress={() => setFarmerLoginVisible(true)}
+            activeOpacity={0.7}
+          >
+            <View style={{ width: 56, alignItems: "center" }}>
+              <Text style={{ fontSize: 20 }}>🔑</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{ fontSize: 15, fontWeight: "600", color: "#166534" }}
+              >
+                Already have a farm account?
+              </Text>
+              <Text style={{ fontSize: 14, color: "#6B7280", marginTop: 1 }}>
+                Log in to your existing account
+              </Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color="#D1D5DB" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Buyer card */}
         <TouchableOpacity
-          className="bg-white rounded-2xl p-5 flex-row items-center border border-gray-100 shadow-sm "
-          onPress={() => router.push("./buyer/feed")}
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: "#F3F4F6",
+            flexDirection: "row",
+            alignItems: "center",
+            padding: 20,
+            gap: 16,
+          }}
+          onPress={() => router.push("/buyer/feed")}
           activeOpacity={0.7}
         >
-          <View className="w-24 h-24 bg-amber-100 rounded-xl items-center justify-center mr-4">
-            <Text className="text-3xl">🛒</Text>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 14,
+              backgroundColor: "#FEF3C7",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ fontSize: 26 }}>🛒</Text>
           </View>
-          <View className="flex-1">
-            <Text className="text-base font-bold text-gray-900">Buyer</Text>
-            <Text className="text-sl text-gray-500 mt-1 leading-5 justify-start">
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: "700", color: "#111827" }}>
+              Buyer
+            </Text>
+            <Text
+              style={{
+                fontSize: 14,
+                color: "#6B7280",
+                marginTop: 2,
+                lineHeight: 20,
+              }}
+            >
               Browse fresh local produce and order directly from farms
             </Text>
           </View>
-          <MaterialIcons name="navigate-next" size={24} color="gray" />
+          <MaterialIcons name="chevron-right" size={22} color="#D1D5DB" />
         </TouchableOpacity>
 
-        <Text className="text-xs text-gray-400 text-center mt-8 leading-6">
-          Farmers include platform management tools.
+        <Text
+          style={{
+            fontSize: 14,
+            color: "#9CA3AF",
+            textAlign: "center",
+            marginTop: 28,
+            lineHeight: 20,
+          }}
+        >
+          🔒 No login required to browse.{"\n"}
+          Your account is created when you place your first order.
         </Text>
       </View>
+
+      <FarmerAuthSheet
+        visible={farmerLoginVisible}
+        onClose={() => setFarmerLoginVisible(false)}
+        onSuccess={() => {
+          setFarmerLoginVisible(false);
+          router.replace("/farmer/home");
+        }}
+      />
     </View>
   );
 }

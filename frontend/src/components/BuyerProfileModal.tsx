@@ -10,6 +10,7 @@ type Props = {
   address?: string;
   ordersCount?: number;
   onEditContact?: () => void;
+  onSignOut?: () => void;
 };
 
 export default function BuyerProfileModal({
@@ -20,6 +21,7 @@ export default function BuyerProfileModal({
   address,
   ordersCount = 0,
   onEditContact,
+  onSignOut,
 }: Props) {
   const initials =
     name
@@ -141,8 +143,12 @@ export default function BuyerProfileModal({
             label="Sign out"
             variant="danger"
             onPress={() => {
-              onClose();
-              setTimeout(() => router.replace("/"), 150);
+              if (onSignOut) {
+                onSignOut();
+              } else {
+                onClose();
+                setTimeout(() => router.replace("/"), 150);
+              }
             }}
           />
         </View>

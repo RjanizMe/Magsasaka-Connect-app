@@ -53,7 +53,7 @@ export default function FarmerProfileModal({
         >
           <View
             className="w-16 h-16 rounded-full bg-amber-400 items-center justify-center"
-            style={{ borderWidth: 2, borderColor: "#DCFCE7" }}
+            style={{ borderWidth: 4, borderColor: "#DCFCE7" }}
           >
             <Text className="text-xl font-bold text-gray-900">{initials}</Text>
           </View>

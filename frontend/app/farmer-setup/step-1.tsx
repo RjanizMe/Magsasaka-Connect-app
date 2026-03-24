@@ -4,6 +4,7 @@ import { useState } from "react";
 import ScreenHeader from "../../src/components/ScreenHeader";
 import FormInput from "../../src/components/FormInput";
 import PrimaryButton from "../../src/components/PrimaryButton";
+import Feather from "@expo/vector-icons/Feather";
 
 export default function SetupStep1() {
   const [name, setName] = useState("");
@@ -97,7 +98,8 @@ export default function SetupStep1() {
           hint="Buyers may use this to coordinate pickup or delivery"
         />
 
-        <PrimaryButton label="Continue →" onPress={handleNext} />
+        <PrimaryButton label="Continue " onPress={handleNext} />
+
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>

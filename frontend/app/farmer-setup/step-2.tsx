@@ -117,7 +117,7 @@ export default function SetupStep2() {
           </TouchableOpacity>
         </View>
 
-        <PrimaryButton label="Continue →" onPress={handleNext} />
+        <PrimaryButton label="Continue " onPress={handleNext} />
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>
