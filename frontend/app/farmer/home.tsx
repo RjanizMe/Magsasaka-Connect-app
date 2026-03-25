@@ -1,55 +1,15 @@
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, ScrollView, ActivityIndicator } from "react-native";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { useAuth } from "../../src/context/AuthContext";
 import ScreenHeader from "../../src/components/ScreenHeader";
 import AvatarButton from "../../src/components/AvatarButton";
 import StatusBadge from "../../src/components/StatusBadge";
 import PrimaryButton from "../../src/components/PrimaryButton";
 import FarmerProfileModal from "../../src/components/FarmerProfileModal";
-
-const FARMER_NAME = "Rodel Padilla";
-const FARM_NAME = "Padilla Farm";
-const FARM_LOC = "San Rafael, Bulacan";
-const INITIALS = "RP";
-
-const mockOrders = [
-  {
-    id: "MC-001",
-    item: "Kangkong",
-    emoji: "🥬",
-    buyerName: "Maria Cruz",
-    qty: 5,
-    status: "pending",
-    date: "10 min ago",
-  },
-  {
-    id: "MC-002",
-    item: "Sitaw",
-    emoji: "🫘",
-    buyerName: "Juan dela Cruz",
-    qty: 3,
-    status: "pending",
-    date: "1h ago",
-  },
-  {
-    id: "MC-003",
-    item: "Kangkong",
-    emoji: "🥬",
-    buyerName: "Ana Santos",
-    qty: 10,
-    status: "confirmed",
-    date: "3h ago",
-  },
-  {
-    id: "MC-004",
-    item: "Sitaw",
-    emoji: "🫘",
-    buyerName: "Pedro Reyes",
-    qty: 2,
-    status: "ready",
-    date: "5h ago",
-  },
-];
+import { fetchMyOrdersAsFarmer } from "../../src/api/orders";
+import { fetchAllListings } from "../../src/api/listings";
 
 function fmt(n: number) {
   if (n >= 1000000) return "₱" + (n / 1000000).toFixed(1) + "M";
@@ -57,10 +17,58 @@ function fmt(n: number) {
   return "₱" + n.toLocaleString();
 }
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  Leafy: "🥬",
+  "Fruit veg": "🍅",
+  "Root crop": "🥕",
+  Legume: "🫘",
+  Herb: "🌿",
+  Other: "🌾",
+};
+
 export default function FarmerHome() {
+  const { user, token, logout } = useAuth();
   const [profileVisible, setProfileVisible] = useState(false);
-  const pendingCount = mockOrders.filter((o) => o.status === "pending").length;
-  const weekEarnings = 258;
+
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "F";
+
+  const { data: ordersData, isLoading: ordersLoading } = useQuery({
+    queryKey: ["farmerOrders", token],
+    queryFn: () => fetchMyOrdersAsFarmer(token!),
+    enabled: !!token,
+    select: (res) => res.data.data,
+  });
+
+  const { data: listingsData, isLoading: listingsLoading } = useQuery({
+    queryKey: ["myListings", token],
+    queryFn: () => fetchAllListings(token!),
+    enabled: !!token,
+    select: (res) => res.data.data,
+  });
+
+  const orders = ordersData ?? [];
+  const listings = listingsData ?? [];
+
+  const pendingCount = orders.filter((o: any) => o.status === "pending").length;
+  const activeListings = listings.length;
+  const weekEarnings = orders
+    .filter((o: any) => o.status === "completed")
+    .reduce((sum: number, o: any) => sum + (o.total ?? 0), 0);
+  const recentOrders = [...orders]
+    .sort(
+      (a: any, b: any) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, 4);
+
+  const isLoading = ordersLoading || listingsLoading;
 
   return (
     <View className="flex-1 bg-gray-100">
@@ -68,7 +76,7 @@ export default function FarmerHome() {
         title="My Farm"
         right={
           <AvatarButton
-            initials={INITIALS}
+            initials={initials}
             onPress={() => setProfileVisible(true)}
           />
         }
@@ -82,10 +90,10 @@ export default function FarmerHome() {
             className="text-white font-bold text-3xl"
             style={{ fontFamily: "serif" }}
           >
-            {FARMER_NAME}
+            {user?.name ?? "Farmer"}
           </Text>
           <Text className="text-white/75 text-base mt-1 mb-5">
-            {FARM_NAME} · {FARM_LOC}
+            {user?.farmName ?? ""} · {user?.farmLoc ?? ""}
           </Text>
 
           {/* Stat pills */}
@@ -99,7 +107,7 @@ export default function FarmerHome() {
               }}
             >
               <Text className="text-amber-400 font-bold text-2xl">
-                {pendingCount}
+                {isLoading ? "-" : pendingCount}
               </Text>
               <Text className="text-white/75 text-sm font-semibold uppercase tracking-wide mt-1">
                 Pending orders
@@ -113,7 +121,9 @@ export default function FarmerHome() {
                 borderColor: "rgba(255,255,255,0.1)",
               }}
             >
-              <Text className="text-white font-bold text-2xl">2</Text>
+              <Text className="text-white font-bold text-2xl">
+                {isLoading ? "-" : activeListings}
+              </Text>
               <Text className="text-white/75 text-sm font-semibold uppercase tracking-wide mt-1">
                 Active listings
               </Text>
@@ -131,13 +141,13 @@ export default function FarmerHome() {
           >
             <View>
               <Text className="text-white/75 text-sm font-bold uppercase tracking-widest mb-1">
-                This week's earnings
+                Total earnings
               </Text>
               <Text
                 className="text-amber-400 font-bold"
                 style={{ fontFamily: "serif", fontSize: 34 }}
               >
-                {fmt(weekEarnings)}
+                {isLoading ? "-" : fmt(weekEarnings)}
               </Text>
               {weekEarnings >= 1000 && (
                 <Text className="text-white/50 text-sm mt-1">
@@ -181,40 +191,55 @@ export default function FarmerHome() {
           <Text className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-3">
             Recent orders
           </Text>
-          <View className="bg-white rounded-2xl border border-gray-100 overflow-hidden mb-8">
-            {mockOrders.slice(0, 4).map((o, i) => (
-              <View
-                key={o.id}
-                className="flex-row items-center justify-between px-4 py-5"
-                style={{
-                  borderBottomWidth: i < 3 ? 1 : 0,
-                  borderBottomColor: "#F3F4F6",
-                }}
-              >
-                <View className="flex-row items-center gap-3">
-                  <Text style={{ fontSize: 28 }}>{o.emoji}</Text>
-                  <View>
-                    <Text className="text-base font-semibold text-gray-900">
-                      {o.item} × {o.qty}
+
+          {isLoading ? (
+            <ActivityIndicator color="#166534" style={{ marginTop: 20 }} />
+          ) : recentOrders.length === 0 ? (
+            <View className="bg-white rounded-2xl p-6 items-center mb-8">
+              <Text style={{ fontSize: 32, marginBottom: 8 }}>📭</Text>
+              <Text className="text-base font-semibold text-gray-500">
+                No orders yet
+              </Text>
+            </View>
+          ) : (
+            <View className="bg-white rounded-2xl border border-gray-100 overflow-hidden mb-8">
+              {recentOrders.map((o: any, i: number) => (
+                <View
+                  key={o.id}
+                  className="flex-row items-center justify-between px-4 py-5"
+                  style={{
+                    borderBottomWidth: i < recentOrders.length - 1 ? 1 : 0,
+                    borderBottomColor: "#F3F4F6",
+                  }}
+                >
+                  <View className="flex-row items-center gap-3">
+                    <Text style={{ fontSize: 28 }}>
+                      {CATEGORY_EMOJI[o.listing?.data?.category ?? ""] ?? "🌾"}
                     </Text>
-                    <Text className="text-sm text-gray-400 mt-1">
-                      {o.buyerName} · {o.date}
-                    </Text>
+                    <View>
+                      <Text className="text-base font-semibold text-gray-900">
+                        {o.listing?.data?.name ?? "Item"} × {o.quantity}
+                      </Text>
+                      <Text className="text-sm text-gray-400 mt-1">
+                        {o.buyer?.data?.name ?? "Buyer"} ·{" "}
+                        {new Date(o.createdAt).toLocaleDateString("en-PH")}
+                      </Text>
+                    </View>
                   </View>
+                  <StatusBadge status={o.status} />
                 </View>
-                <StatusBadge status={o.status} />
-              </View>
-            ))}
-          </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
 
       <FarmerProfileModal
         visible={profileVisible}
         onClose={() => setProfileVisible(false)}
-        farmerName={FARMER_NAME}
-        farmName={FARM_NAME}
-        farmLoc={FARM_LOC}
+        farmerName={user?.name ?? ""}
+        farmName={user?.farmName ?? ""}
+        farmLoc={user?.farmLoc ?? ""}
       />
     </View>
   );

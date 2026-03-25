@@ -5,8 +5,10 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "../../src/context/AuthContext";
 import ScreenHeader from "../../src/components/ScreenHeader";
 import AvatarButton from "../../src/components/AvatarButton";
@@ -15,110 +17,51 @@ import PrimaryButton from "../../src/components/PrimaryButton";
 import FormInput from "../../src/components/FormInput";
 import BuyerProfileModal from "../../src/components/BuyerProfileModal";
 import AuthSheet from "../../src/components/AuthSheet";
+import { fetchAllListings } from "../../src/api/listings";
+import { createOrder } from "../../src/api/orders";
 
 type Listing = {
   id: number;
+  documentId: string;
   name: string;
-  emoji: string;
-  farm: string;
-  loc: string;
+  description: string;
   price: number;
   unit: string;
-  qty: number;
-  cat: string;
-  posted: string;
-  desc: string;
+  quantity: number;
+  category: string;
+  photo?: { url: string } | null;
+  farmer?: {
+    id: number;
+    name: string;
+    farmName: string;
+    farmLoc: string;
+  } | null;
+  createdAt: string;
 };
 
-const mockListings: Listing[] = [
-  {
-    id: 1,
-    name: "Kangkong",
-    emoji: "🥬",
-    farm: "Padilla Farm",
-    loc: "San Rafael, Bulacan",
-    price: 12,
-    unit: "bundle",
-    qty: 80,
-    cat: "Leafy",
-    posted: "2h ago",
-    desc: "Freshly harvested kangkong, pesticide-free. Perfect for sinigang or adobo.",
-  },
-  {
-    id: 2,
-    name: "Kamatis",
-    emoji: "🍅",
-    farm: "Santos Farm",
-    loc: "Taguig, Metro Manila",
-    price: 35,
-    unit: "kg",
-    qty: 50,
-    cat: "Fruit veg",
-    posted: "5h ago",
-    desc: "Ripe, firm native kamatis grown in raised beds.",
-  },
-  {
-    id: 3,
-    name: "Talong",
-    emoji: "🍆",
-    farm: "Reyes Organics",
-    loc: "Pagsanjan, Laguna",
-    price: 28,
-    unit: "kg",
-    qty: 30,
-    cat: "Fruit veg",
-    posted: "1d ago",
-    desc: "Long variety talong. Chemical-free, harvested to order.",
-  },
-  {
-    id: 4,
-    name: "Sitaw",
-    emoji: "🫘",
-    farm: "Padilla Farm",
-    loc: "San Rafael, Bulacan",
-    price: 18,
-    unit: "bundle",
-    qty: 60,
-    cat: "Legume",
-    posted: "3h ago",
-    desc: "Young sitaw bundles. Crisp and tender.",
-  },
-  {
-    id: 5,
-    name: "Pechay",
-    emoji: "🥦",
-    farm: "Santos Farm",
-    loc: "Taguig, Metro Manila",
-    price: 15,
-    unit: "bundle",
-    qty: 45,
-    cat: "Leafy",
-    posted: "6h ago",
-    desc: "Bok choy pechay, crisp and green.",
-  },
-  {
-    id: 6,
-    name: "Ampalaya",
-    emoji: "🥒",
-    farm: "Reyes Organics",
-    loc: "Pagsanjan, Laguna",
-    price: 40,
-    unit: "kg",
-    qty: 20,
-    cat: "Fruit veg",
-    posted: "8h ago",
-    desc: "Bitter melon, medium-sized. Good for pinakbet.",
-  },
+const CATEGORY_EMOJI: Record<string, string> = {
+  Leafy: "🥬",
+  "Fruit veg": "🍅",
+  "Root crop": "🥕",
+  Legume: "🫘",
+  Herb: "🌿",
+  Other: "🌾",
+};
+
+const CATEGORIES = [
+  "All",
+  "Leafy",
+  "Fruit veg",
+  "Legume",
+  "Root crop",
+  "Herb",
+  "Other",
 ];
 
-const CATEGORIES = ["All", "Leafy", "Fruit veg", "Legume", "Root crop"];
-
 export default function BuyerFeed() {
-  // ── Auth context — shared across tabs ──────────────────────────────
   const { user, token, orders, logout, addOrder } = useAuth();
   const isLoggedIn = !!token && !!user;
 
-  // ── Local UI state ──────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [selected, setSelected] = useState<Listing | null>(null);
@@ -132,6 +75,42 @@ export default function BuyerFeed() {
   const [deliveryError, setDeliveryError] = useState("");
   const [lastOrderId, setLastOrderId] = useState("");
 
+  // Fetch listings from Strapi
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["listings"],
+    queryFn: () => fetchAllListings(token || undefined),
+    select: (res) => res.data.data as Listing[],
+  });
+
+  const listings = data ?? [];
+
+  // Place order mutation
+  const orderMutation = useMutation({
+    mutationFn: (orderData: object) => createOrder(orderData, token!),
+    onSuccess: (res) => {
+      const order = res.data.data;
+      const newOrder = {
+        id: String(order.id),
+        item: selected!.name,
+        emoji: CATEGORY_EMOJI[selected!.category] ?? "🌾",
+        farm: selected!.farmer?.farmName ?? "Unknown Farm",
+        qty,
+        unit: selected!.unit,
+        total: qty * selected!.price,
+        status: "pending",
+        date: "Just now",
+        pref: pref === "pickup" ? "Farm pickup" : "Delivery",
+      };
+      addOrder(newOrder);
+      setLastOrderId(String(order.id));
+      setDetailVisible(false);
+      setConfirmVisible(true);
+    },
+    onError: () => {
+      setDeliveryError("Failed to place order. Please try again.");
+    },
+  });
+
   const initials = user?.name
     ? user.name
         .split(" ")
@@ -141,11 +120,11 @@ export default function BuyerFeed() {
         .toUpperCase()
     : "GB";
 
-  const shown = mockListings.filter((l) => {
-    const matchCat = activeFilter === "All" || l.cat === activeFilter;
+  const shown = listings.filter((l) => {
+    const matchCat = activeFilter === "All" || l.category === activeFilter;
     const matchSearch =
       l.name.toLowerCase().includes(search.toLowerCase()) ||
-      l.farm.toLowerCase().includes(search.toLowerCase());
+      (l.farmer?.farmName ?? "").toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
@@ -174,29 +153,20 @@ export default function BuyerFeed() {
 
   const doPlaceOrder = () => {
     if (!selected) return;
-    const oid = "ORD-" + Math.floor(Math.random() * 9000 + 1000);
-    const newOrder = {
-      id: oid,
-      item: selected.name,
-      emoji: selected.emoji,
-      farm: selected.farm,
-      qty,
-      unit: selected.unit,
+    orderMutation.mutate({
+      quantity: qty,
       total: qty * selected.price,
       status: "pending",
-      date: "Just now",
-      pref: pref === "pickup" ? "Farm pickup" : "Delivery",
-    };
-    addOrder(newOrder); // saves to AuthContext + AsyncStorage
-    setLastOrderId(oid);
-    setDetailVisible(false);
-    setConfirmVisible(true);
+      preference: pref,
+      delivery_address: pref === "delivery" ? deliveryAddr : null,
+      listing: selected.id,
+      buyer: user!.id,
+    });
   };
 
-  // Called after successful login/register in AuthSheet
   const handleAuthSuccess = () => {
     setAuthVisible(false);
-    doPlaceOrder(); // place order now that user is logged in
+    doPlaceOrder();
   };
 
   const lastOrder = orders.find((o) => o.id === lastOrderId);
@@ -289,13 +259,36 @@ export default function BuyerFeed() {
         style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16 }}
         showsVerticalScrollIndicator={false}
       >
-        {shown.length === 0 ? (
+        {/* Loading state */}
+        {isLoading && (
+          <View style={{ alignItems: "center", paddingTop: 60 }}>
+            <ActivityIndicator size="large" color="#166534" />
+            <Text style={{ color: "#6B7280", marginTop: 12, fontSize: 15 }}>
+              Loading fresh produce...
+            </Text>
+          </View>
+        )}
+
+        {/* Error state */}
+        {isError && (
+          <EmptyState
+            emoji="⚠️"
+            title="Could not load listings"
+            subtitle="Check your connection and try again."
+          />
+        )}
+
+        {/* Empty state */}
+        {!isLoading && !isError && shown.length === 0 && (
           <EmptyState
             emoji="🔍"
             title="Nothing found"
             subtitle="Try a different category or search term."
           />
-        ) : (
+        )}
+
+        {/* Listings */}
+        {!isLoading &&
           shown.map((l) => (
             <TouchableOpacity
               key={l.id}
@@ -319,7 +312,9 @@ export default function BuyerFeed() {
                   justifyContent: "center",
                 }}
               >
-                <Text style={{ fontSize: 88 }}>{l.emoji}</Text>
+                <Text style={{ fontSize: 88 }}>
+                  {CATEGORY_EMOJI[l.category] ?? "🌾"}
+                </Text>
                 <View
                   style={{
                     position: "absolute",
@@ -382,7 +377,7 @@ export default function BuyerFeed() {
                         color: "#166534",
                       }}
                     >
-                      {l.farm}
+                      {l.farmer?.farmName ?? "Unknown Farm"}
                     </Text>
                   </View>
                   <View
@@ -404,7 +399,7 @@ export default function BuyerFeed() {
                         color: "#6B7280",
                       }}
                     >
-                      {l.loc}
+                      {l.farmer?.farmLoc ?? "Unknown Location"}
                     </Text>
                   </View>
                 </View>
@@ -419,7 +414,7 @@ export default function BuyerFeed() {
                   }}
                 >
                   <Text style={{ fontSize: 13, color: "#9CA3AF" }}>
-                    🕐 {l.posted}
+                    🕐 {new Date(l.createdAt).toLocaleDateString("en-PH")}
                   </Text>
                   <View
                     style={{
@@ -436,14 +431,13 @@ export default function BuyerFeed() {
                         color: "#166534",
                       }}
                     >
-                      {l.qty} available
+                      {l.quantity} available
                     </Text>
                   </View>
                 </View>
               </View>
             </TouchableOpacity>
-          ))
-        )}
+          ))}
         <View style={{ height: 32 }} />
       </ScrollView>
 
@@ -493,7 +487,9 @@ export default function BuyerFeed() {
                   justifyContent: "center",
                 }}
               >
-                <Text style={{ fontSize: 100 }}>{selected.emoji}</Text>
+                <Text style={{ fontSize: 100 }}>
+                  {CATEGORY_EMOJI[selected.category] ?? "🌾"}
+                </Text>
               </View>
 
               <View style={{ padding: 20 }}>
@@ -543,19 +539,19 @@ export default function BuyerFeed() {
                   {[
                     {
                       icon: "🌱",
-                      label: selected.farm,
+                      label: selected.farmer?.farmName ?? "Unknown Farm",
                       bg: "#F0FDF4",
                       tc: "#166534",
                     },
                     {
                       icon: "📍",
-                      label: selected.loc,
+                      label: selected.farmer?.farmLoc ?? "Unknown Location",
                       bg: "#F9FAFB",
                       tc: "#6B7280",
                     },
                     {
                       icon: "📦",
-                      label: `${selected.qty} ${selected.unit}s`,
+                      label: `${selected.quantity} ${selected.unit}s`,
                       bg: "#F9FAFB",
                       tc: "#6B7280",
                     },
@@ -590,7 +586,7 @@ export default function BuyerFeed() {
                     marginBottom: 20,
                   }}
                 >
-                  {selected.desc}
+                  {selected.description}
                 </Text>
 
                 <View
@@ -657,7 +653,9 @@ export default function BuyerFeed() {
                     {selected.unit}s
                   </Text>
                   <TouchableOpacity
-                    onPress={() => setQty((q) => Math.min(selected.qty, q + 1))}
+                    onPress={() =>
+                      setQty((q) => Math.min(selected.quantity, q + 1))
+                    }
                     style={{
                       width: 52,
                       height: 52,
@@ -763,8 +761,9 @@ export default function BuyerFeed() {
                         lineHeight: 22,
                       }}
                     >
-                      📍 Pickup at {selected.farm},{"\n"}
-                      {selected.loc}
+                      📍 Pickup at {selected.farmer?.farmName ?? "the farm"},
+                      {"\n"}
+                      {selected.farmer?.farmLoc ?? ""}
                     </Text>
                     <Text
                       style={{ fontSize: 13, color: "#6B7280", marginTop: 4 }}
@@ -775,9 +774,14 @@ export default function BuyerFeed() {
                 )}
 
                 <PrimaryButton
-                  label={`Place order · ₱${qty * selected.price}`}
+                  label={
+                    orderMutation.isPending
+                      ? "Placing order..."
+                      : `Place order · ₱${qty * selected.price}`
+                  }
                   variant="amber"
                   onPress={handlePlaceOrder}
+                  disabled={orderMutation.isPending}
                 />
                 <Text
                   style={{

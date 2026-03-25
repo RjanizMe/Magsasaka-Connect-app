@@ -1,72 +1,18 @@
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../src/context/AuthContext";
 import ScreenHeader from "../../src/components/ScreenHeader";
 import StatusBadge from "../../src/components/StatusBadge";
 import EmptyState from "../../src/components/EmptyState";
 import PrimaryButton from "../../src/components/PrimaryButton";
-
-const INITIAL_ORDERS = [
-  {
-    id: "MC-001",
-    item: "Kangkong",
-    emoji: "🥬",
-    buyerName: "Maria Cruz",
-    qty: 5,
-    unit: "bundles",
-    total: 60,
-    status: "pending",
-    date: "10 min ago",
-    pref: "Farm pickup",
-  },
-  {
-    id: "MC-002",
-    item: "Sitaw",
-    emoji: "🫘",
-    buyerName: "Juan dela Cruz",
-    qty: 3,
-    unit: "bundles",
-    total: 54,
-    status: "pending",
-    date: "1h ago",
-    pref: "Farm pickup",
-  },
-  {
-    id: "MC-003",
-    item: "Kangkong",
-    emoji: "🥬",
-    buyerName: "Ana Santos",
-    qty: 10,
-    unit: "bundles",
-    total: 120,
-    status: "confirmed",
-    date: "3h ago",
-    pref: "Delivery",
-  },
-  {
-    id: "MC-004",
-    item: "Sitaw",
-    emoji: "🫘",
-    buyerName: "Pedro Reyes",
-    qty: 2,
-    unit: "bundles",
-    total: 36,
-    status: "ready",
-    date: "5h ago",
-    pref: "Farm pickup",
-  },
-  {
-    id: "MC-005",
-    item: "Kangkong",
-    emoji: "🥬",
-    buyerName: "Liza Gomez",
-    qty: 4,
-    unit: "bundles",
-    total: 48,
-    status: "completed",
-    date: "Yesterday",
-    pref: "Delivery",
-  },
-];
+import { fetchMyOrdersAsFarmer, updateOrderStatus } from "../../src/api/orders";
 
 const NEXT_ACTION: Record<string, string> = {
   pending: "Confirm order",
@@ -82,24 +28,46 @@ const NEXT_STATUS: Record<string, string> = {
 
 const FILTERS = ["All", "Pending", "Confirmed", "Ready", "Completed"];
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  Leafy: "🥬",
+  "Fruit veg": "🍅",
+  "Root crop": "🥕",
+  Legume: "🫘",
+  Herb: "🌿",
+  Other: "🌾",
+};
+
 export default function FarmerOrders() {
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const { token } = useAuth();
+  const queryClient = useQueryClient();
   const [activeFilter, setActiveFilter] = useState("All");
 
-  const pendingCount = orders.filter((o) => o.status === "pending").length;
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["farmerOrders", token],
+    queryFn: () => fetchMyOrdersAsFarmer(token!),
+    enabled: !!token,
+    select: (res) => res.data.data,
+  });
+
+  const orders = data ?? [];
+  const pendingCount = orders.filter((o: any) => o.status === "pending").length;
   const filtered =
     activeFilter === "All"
       ? orders
-      : orders.filter((o) => o.status === activeFilter.toLowerCase());
+      : orders.filter((o: any) => o.status === activeFilter.toLowerCase());
 
-  const advance = (id: string) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== id) return o;
-        const next = NEXT_STATUS[o.status];
-        return next ? { ...o, status: next } : o;
-      }),
-    );
+  const advanceMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      updateOrderStatus(id, status, token!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["farmerOrders"] });
+    },
+  });
+
+  const advance = (o: any) => {
+    const next = NEXT_STATUS[o.status];
+    if (!next) return;
+    advanceMutation.mutate({ id: o.documentId, status: next });
   };
 
   return (
@@ -155,27 +123,39 @@ export default function FarmerOrders() {
         className="flex-1 px-5 pt-4"
         showsVerticalScrollIndicator={false}
       >
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <ActivityIndicator color="#166534" style={{ marginTop: 40 }} />
+        ) : isError ? (
+          <EmptyState
+            emoji="⚠️"
+            title="Could not load orders"
+            subtitle="Check your connection."
+          />
+        ) : filtered.length === 0 ? (
           <EmptyState
             emoji="📭"
             title={`No ${activeFilter.toLowerCase()} orders`}
             subtitle="Nothing here right now."
           />
         ) : (
-          filtered.map((o) => (
+          filtered.map((o: any) => (
             <View
               key={o.id}
               className="bg-white rounded-2xl border border-gray-100 mb-4 p-5"
             >
               <View className="flex-row items-start justify-between gap-3 mb-3">
                 <View className="flex-row items-center gap-3 flex-1">
-                  <Text style={{ fontSize: 32 }}>{o.emoji}</Text>
+                  <Text style={{ fontSize: 32 }}>
+                    {CATEGORY_EMOJI[o.listing?.data?.category ?? ""] ?? "🌾"}
+                  </Text>
                   <View className="flex-1">
                     <Text className="text-base font-bold text-gray-900">
-                      {o.item} × {o.qty} {o.unit}
+                      {o.listing?.data?.name ?? "Item"} × {o.quantity}{" "}
+                      {o.listing?.data?.unit ?? ""}
                     </Text>
                     <Text className="text-sm text-gray-500 mt-1">
-                      👤 {o.buyerName} · {o.pref}
+                      👤 {o.buyer?.data?.name ?? "Buyer"} ·{" "}
+                      {o.preference === "pickup" ? "Farm pickup" : "Delivery"}
                     </Text>
                   </View>
                 </View>
@@ -187,14 +167,25 @@ export default function FarmerOrders() {
                 style={{ borderTopWidth: 1, borderTopColor: "#F3F4F6" }}
               >
                 <Text className="text-sm text-gray-400">
-                  #{o.id} · ₱{o.total} · {o.date}
+                  #{o.id} · ₱{o.total} ·{" "}
+                  {new Date(o.createdAt).toLocaleDateString("en-PH")}
                 </Text>
+                {o.preference === "delivery" && o.delivery_address && (
+                  <Text className="text-sm text-gray-500 mt-1">
+                    📍 {o.delivery_address}
+                  </Text>
+                )}
               </View>
 
               {o.status !== "completed" ? (
                 <PrimaryButton
-                  label={NEXT_ACTION[o.status]}
-                  onPress={() => advance(o.id)}
+                  label={
+                    advanceMutation.isPending
+                      ? "Updating..."
+                      : NEXT_ACTION[o.status]
+                  }
+                  onPress={() => advance(o)}
+                  disabled={advanceMutation.isPending}
                 />
               ) : (
                 <View

@@ -77,6 +77,19 @@
       "relation": "oneToOne",
       "target": "api::order.order",
       "mappedBy": "buyer"
+    },
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "farmName": {
+      "type": "string"
+    },
+    "farmLoc": {
+      "type": "string"
+    },
+    "produceFocus": {
+      "type": "json"
     }
   }
 }

@@ -8,9 +8,11 @@ import {
 } from "react-native";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMutation } from "@tanstack/react-query";
 import FormInput from "./FormInput";
 import PrimaryButton from "./PrimaryButton";
 import { useAuth, User } from "../context/AuthContext";
+import { loginUser } from "../api/auth";
 
 type Props = {
   visible: boolean;
@@ -27,7 +29,6 @@ export default function FarmerAuthSheet({
   const { login } = useAuth();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const reset = () => {
@@ -44,30 +45,38 @@ export default function FarmerAuthSheet({
     return Object.keys(e).length === 0;
   };
 
-  const handleLogin = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    try {
-      await new Promise((r) => setTimeout(r, 800));
-      const mockUser: User = {
-        id: 1,
-        name: "Rodel Padilla",
-        phone,
-        role: "farmer",
-        farmName: "Padilla Farm",
-        farmLoc: "San Rafael, Bulacan",
-        produceFocus: ["Leafy vegetables", "Legumes"],
-        username: "rodpadilla",
-        email: "rodpadilla@example.com",
-      };
-      await login(mockUser, "mock-farmer-jwt-" + Date.now());
+  const mutation = useMutation({
+    mutationFn: () => loginUser(phone, password),
+    onSuccess: async (response) => {
+      const { jwt, user } = response.data;
+      await login(
+        {
+          id: user.id,
+          name: user.name,
+          phone: user.username,
+          role: "farmer",
+          farmName: user.farmName ?? "",
+          farmLoc: user.farmLoc ?? "",
+          produceFocus: user.produceFocus ?? [],
+          username: user.username,
+          email: user.email,
+        } as User,
+        jwt,
+      );
       reset();
       onSuccess();
-    } catch {
-      setErrors({ general: "Invalid credentials. Please try again." });
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (error: any) => {
+      const msg =
+        error?.response?.data?.error?.message ||
+        "Invalid credentials. Please try again.";
+      setErrors({ general: msg });
+    },
+  });
+
+  const handleLogin = () => {
+    if (!validate()) return;
+    mutation.mutate();
   };
 
   return (
@@ -182,9 +191,9 @@ export default function FarmerAuthSheet({
 
           <View style={{ gap: 12, marginTop: 8 }}>
             <PrimaryButton
-              label={loading ? "Logging in..." : "Log in to my farm"}
+              label={mutation.isPending ? "Logging in..." : "Log in to my farm"}
               onPress={handleLogin}
-              disabled={loading}
+              disabled={mutation.isPending}
             />
             <PrimaryButton
               label="Cancel"

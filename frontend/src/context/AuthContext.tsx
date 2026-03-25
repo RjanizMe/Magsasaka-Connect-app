@@ -53,7 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load saved session on app start
   useEffect(() => {
     const loadSession = async () => {
       try {

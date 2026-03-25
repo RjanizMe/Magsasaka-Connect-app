@@ -4,12 +4,12 @@ import { useState } from "react";
 import ScreenHeader from "../../src/components/ScreenHeader";
 import FormInput from "../../src/components/FormInput";
 import PrimaryButton from "../../src/components/PrimaryButton";
-import Feather from "@expo/vector-icons/Feather";
 
 export default function SetupStep1() {
   const [name, setName] = useState("");
   const [farmName, setFarmName] = useState("");
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = () => {
@@ -17,6 +17,8 @@ export default function SetupStep1() {
     if (!name.trim()) e.name = "Full name is required";
     if (!farmName.trim()) e.farmName = "Farm name is required";
     if (!phone.trim()) e.phone = "Mobile number is required";
+    if (!password.trim() || password.length < 6)
+      e.password = "Password must be at least 6 characters";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -25,21 +27,19 @@ export default function SetupStep1() {
     if (!validate()) return;
     router.push({
       pathname: "/farmer-setup/step-2",
-      params: { name, farmName, phone },
+      params: { name, farmName, phone, password }, // ← password added
     });
   };
 
   return (
     <View className="flex-1 bg-white">
       <ScreenHeader title="Set up your farm" backLabel="Back" />
-
       <View className="h-1 bg-green-100">
         <View
           className="h-1 bg-green-700 rounded-r-full"
           style={{ width: "33%" }}
         />
       </View>
-
       <ScrollView className="flex-1 px-5 pt-6">
         <Text className="text-xs font-bold text-green-700 uppercase tracking-widest mb-1">
           Step 1 of 3
@@ -97,9 +97,17 @@ export default function SetupStep1() {
           error={errors.phone}
           hint="Buyers may use this to coordinate pickup or delivery"
         />
+        {/* Password added here */}
+        <FormInput
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="At least 6 characters"
+          secureTextEntry
+          error={errors.password}
+        />
 
-        <PrimaryButton label="Continue " onPress={handleNext} />
-
+        <PrimaryButton label="Continue →" onPress={handleNext} />
         <View style={{ height: 40 }} />
       </ScrollView>
     </View>

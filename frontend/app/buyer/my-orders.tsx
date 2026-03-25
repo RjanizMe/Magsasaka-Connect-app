@@ -138,7 +138,6 @@ export default function BuyerMyOrders() {
           </View>
         )}
 
-        {/* Logged in — no orders */}
         {isLoggedIn && orders.length === 0 && (
           <View
             style={{

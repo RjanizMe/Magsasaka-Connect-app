@@ -7,12 +7,12 @@ import PrimaryButton from "../../src/components/PrimaryButton";
 
 export default function SetupStep2() {
   const params = useLocalSearchParams();
-  const [location, setLocation] = useState("");
+  const [farmLoc, setFarmLoc] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!location.trim()) e.location = "Location is required";
+    if (!farmLoc.trim()) e.farmLoc = "Farm location is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -21,7 +21,7 @@ export default function SetupStep2() {
     if (!validate()) return;
     router.push({
       pathname: "/farmer-setup/step-3",
-      params: { ...params, location },
+      params: { ...params, farmLoc },
     });
   };
 
@@ -52,10 +52,10 @@ export default function SetupStep2() {
 
         <FormInput
           label="Province / City"
-          value={location}
-          onChangeText={setLocation}
+          value={farmLoc}
+          onChangeText={setFarmLoc}
           placeholder="e.g. San Rafael, Bulacan"
-          error={errors.location}
+          error={errors.farmLoc}
         />
 
         {/* Map placeholder */}

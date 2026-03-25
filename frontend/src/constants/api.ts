@@ -1,1 +1,1 @@
-export const API_URL = 'http:// 192.168.1.19/api';
+export const API_URL = 'http://192.168.110.201:1337/api';

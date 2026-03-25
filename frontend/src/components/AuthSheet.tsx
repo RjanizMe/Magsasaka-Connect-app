@@ -8,8 +8,10 @@ import {
 } from "react-native";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMutation } from "@tanstack/react-query";
 import FormInput from "./FormInput";
 import PrimaryButton from "./PrimaryButton";
+import { loginUser, registerBuyer } from "../api/auth";
 
 type Mode = "login" | "register";
 
@@ -31,7 +33,6 @@ export default function AuthSheet({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const reset = () => {
@@ -59,18 +60,33 @@ export default function AuthSheet({
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    try {
-      await new Promise((r) => setTimeout(r, 800));
-      onSuccess({ name: name || phone, phone }, "mock-jwt-" + Date.now());
+  const mutation = useMutation({
+    mutationFn: async () => {
+      if (mode === "register") {
+        return registerBuyer(name, phone, password);
+      } else {
+        return loginUser(phone, password);
+      }
+    },
+    onSuccess: (response) => {
+      const { jwt, user } = response.data;
+      onSuccess(
+        { name: user.name || name, phone: user.username || phone },
+        jwt,
+      );
       reset();
-    } catch {
-      setErrors({ general: "Something went wrong. Please try again." });
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (error: any) => {
+      const msg =
+        error?.response?.data?.error?.message ||
+        "Something went wrong. Please try again.";
+      setErrors({ general: msg });
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!validate()) return;
+    mutation.mutate();
   };
 
   return (
@@ -224,16 +240,10 @@ export default function AuthSheet({
           </View>
 
           {/* Actions */}
-          <View
-            style={{
-              paddingHorizontal: 20,
-              paddingTop: 8,
-              gap: 12,
-            }}
-          >
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
             <PrimaryButton
               label={
-                loading
+                mutation.isPending
                   ? "Please wait..."
                   : mode === "register"
                     ? "Create account"
@@ -241,7 +251,7 @@ export default function AuthSheet({
               }
               variant="amber"
               onPress={handleSubmit}
-              disabled={loading}
+              disabled={mutation.isPending}
             />
             <PrimaryButton label="Cancel" variant="ghost" onPress={onClose} />
           </View>
